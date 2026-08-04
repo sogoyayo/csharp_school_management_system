@@ -79,3 +79,25 @@ public readonly record struct ManagerId(int Value) : IComparable<ManagerId>
 
     public override string ToString() => Shape.Render(Value);
 }
+
+public readonly record struct TeacherId(int Value) : IComparable<TeacherId>
+{
+    internal static IdShape Shape => new("TCH", 3, int.MaxValue);
+
+    public static TeacherId Parse(string raw) => new(Shape.Parse(raw));
+
+    public int CompareTo(TeacherId other) => Value.CompareTo(other.Value);
+
+    public override string ToString() => Shape.Render(Value);
+}
+
+public readonly record struct StudentId(int Value) : IComparable<StudentId>
+{
+    internal static IdShape Shape => new("STU", 3, int.MaxValue);
+
+    public static StudentId Parse(string raw) => new(Shape.Parse(raw));
+
+    public int CompareTo(StudentId other) => Value.CompareTo(other.Value);
+
+    public override string ToString() => Shape.Render(Value);
+}
