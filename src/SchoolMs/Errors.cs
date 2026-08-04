@@ -39,3 +39,52 @@ public sealed class GapException(int after, int before)
 
     public int Before { get; } = before;
 }
+
+public sealed class OverlapException(char upper, char lower, int at)
+    : TemplateException($"bands {upper} and {lower} both cover score {at}")
+{
+    public char Upper { get; } = upper;
+
+    public char Lower { get; } = lower;
+
+    public int At { get; } = at;
+}
+
+public sealed class MissingFloorException(int lowest)
+    : TemplateException($"scale must reach 0, but the lowest band starts at {lowest}")
+{
+    public int Lowest { get; } = lowest;
+}
+
+public sealed class MissingCeilingException(int highest)
+    : TemplateException($"scale must end at exactly 100, but the highest band ends at {highest}")
+{
+    public int Highest { get; } = highest;
+}
+
+public sealed class PassMarkOutOfRangeException(int passMark)
+    : TemplateException($"pass mark {passMark} is outside 0..100")
+{
+    public int PassMark { get; } = passMark;
+}
+
+public sealed class PassMarkOffBoundaryException(int passMark, char band)
+    : TemplateException(
+        $"pass mark {passMark} falls inside band {band} instead of on its lower edge")
+{
+    public int PassMark { get; } = passMark;
+
+    public char Band { get; } = band;
+}
+
+/// <summary>
+/// Base of everything the application refuses to do.
+/// </summary>
+/// <remarks>
+/// Rust returns <c>Result&lt;T, AppError&gt;</c>; the C# equivalent is to
+/// throw, so every service throws one of these and the CLI catches the base
+/// type in one place. Each subclass carries the data needed to explain itself
+/// — a refusal that reads "score 40 is below the pass mark of 50" is worth ten
+/// that read "not allowed".
+/// </remarks>
+public class AppException(string message) : Exception(message);
