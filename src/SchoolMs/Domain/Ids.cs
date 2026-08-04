@@ -45,3 +45,37 @@ internal readonly record struct IdShape(string Prefix, int Width, int Ceiling)
         return value;
     }
 }
+
+/// <summary>
+/// The code a school is known by, and the only thing staff and students need
+/// in order to join it.
+/// </summary>
+/// <remarks>
+/// A <c>readonly record struct</c> is what C# offers in place of a Rust
+/// newtype: value equality and hashing for free — so it works as a dictionary
+/// key, which is what nearly every lookup here needs — with no allocation, and
+/// a distinct type, so passing a <see cref="StudentId"/> where a
+/// <see cref="TeacherId"/> belongs will not compile.
+/// </remarks>
+public readonly record struct SchoolCode(int Value) : IComparable<SchoolCode>
+{
+    internal static IdShape Shape => new("WEB3", 4, 65_535);
+
+    public static SchoolCode Parse(string raw) => new(Shape.Parse(raw));
+
+    public int CompareTo(SchoolCode other) => Value.CompareTo(other.Value);
+
+    public override string ToString() => Shape.Render(Value);
+}
+
+/// <summary>A school's sole owner. Issued once, at creation.</summary>
+public readonly record struct ManagerId(int Value) : IComparable<ManagerId>
+{
+    internal static IdShape Shape => new("MGR", 3, int.MaxValue);
+
+    public static ManagerId Parse(string raw) => new(Shape.Parse(raw));
+
+    public int CompareTo(ManagerId other) => Value.CompareTo(other.Value);
+
+    public override string ToString() => Shape.Render(Value);
+}
