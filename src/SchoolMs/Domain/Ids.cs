@@ -101,3 +101,43 @@ public readonly record struct StudentId(int Value) : IComparable<StudentId>
 
     public override string ToString() => Shape.Render(Value);
 }
+
+/// <summary>
+/// A course's short code, e.g. <c>RUST</c>.
+/// </summary>
+/// <remarks>
+/// Scoped to its school: <c>RUST</c> at one school is a different course from
+/// <c>RUST</c> at another. Normalised to uppercase by the only constructor
+/// there is, so an unnormalised value cannot exist.
+/// </remarks>
+public readonly record struct CourseCode : IComparable<CourseCode>
+{
+    public const int MinLength = 2;
+    public const int MaxLength = 12;
+
+    private readonly string? text;
+
+    private CourseCode(string text) => this.text = text;
+
+    public string Text => text ?? string.Empty;
+
+    public static CourseCode Parse(string raw)
+    {
+        var trimmed = raw.Trim();
+        var ok = trimmed.Length >= MinLength
+            && trimmed.Length <= MaxLength
+            && trimmed.All(char.IsAsciiLetterOrDigit);
+
+        if (!ok)
+        {
+            throw new IdParseException(
+                $"\"{trimmed}\" is not a valid course code ({MinLength}-{MaxLength} letters or digits)");
+        }
+
+        return new CourseCode(trimmed.ToUpperInvariant());
+    }
+
+    public int CompareTo(CourseCode other) => string.CompareOrdinal(Text, other.Text);
+
+    public override string ToString() => Text;
+}
