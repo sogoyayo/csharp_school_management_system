@@ -189,3 +189,29 @@ public sealed class NotEnrolledException(StudentId student, CourseCode course)
 
     public CourseCode Course { get; } = course;
 }
+
+public sealed class CourseNotOpenException(CourseCode course, int has, int needs)
+    : AppException($"{course} is still a draft — it has {has} of {needs} questions")
+{
+    public CourseCode Course { get; } = course;
+
+    public int Has { get; } = has;
+
+    public int Needs { get; } = needs;
+}
+
+public sealed class NoAttemptException(StudentId student, CourseCode course)
+    : AppException($"{student} has not sat the {course} quiz yet")
+{
+    public StudentId Student { get; } = student;
+
+    public CourseCode Course { get; } = course;
+}
+
+public sealed class BelowPassMarkException(int score, int required)
+    : AppException($"score {score} is below the pass mark of {required} — cannot graduate")
+{
+    public int Score { get; } = score;
+
+    public int Required { get; } = required;
+}
