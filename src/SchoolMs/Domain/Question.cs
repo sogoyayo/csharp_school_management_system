@@ -35,3 +35,17 @@ public abstract record QuestionKind
 
     public sealed record FillInGap(IReadOnlyList<string> Accepted) : QuestionKind;
 }
+
+/// <summary>What a student typed, in whichever shape the question called for.</summary>
+public abstract record Answer
+{
+    private Answer()
+    {
+    }
+
+    public sealed record Choice(int Index) : Answer;
+
+    public sealed record Bool(bool Value) : Answer;
+
+    public sealed record Text(string Value) : Answer;
+}
