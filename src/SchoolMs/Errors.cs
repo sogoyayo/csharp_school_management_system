@@ -161,3 +161,31 @@ public sealed class CourseNotAssignedException(CourseCode course)
 {
     public CourseCode Course { get; } = course;
 }
+
+public sealed class NotYourCourseException(TeacherId teacher, CourseCode course)
+    : AppException($"{teacher} is not the assigned teacher for {course}")
+{
+    public TeacherId Teacher { get; } = teacher;
+
+    public CourseCode Course { get; } = course;
+}
+
+public sealed class EnrollmentLimitException(int max)
+    : AppException($"a student may not hold more than {max} courses")
+{
+    public int Max { get; } = max;
+}
+
+public sealed class AlreadyEnrolledException(CourseCode course)
+    : AppException($"already enrolled in {course}")
+{
+    public CourseCode Course { get; } = course;
+}
+
+public sealed class NotEnrolledException(StudentId student, CourseCode course)
+    : AppException($"{student} is not enrolled in {course}")
+{
+    public StudentId Student { get; } = student;
+
+    public CourseCode Course { get; } = course;
+}
