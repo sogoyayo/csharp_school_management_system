@@ -88,3 +88,31 @@ public sealed class PassMarkOffBoundaryException(int passMark, char band)
 /// that read "not allowed".
 /// </remarks>
 public class AppException(string message) : Exception(message);
+
+/// <summary>Input reached the end (Ctrl-D, or piped input ran dry).</summary>
+public sealed class InputClosedException() : AppException("input stream closed");
+
+/// <summary>
+/// A prompt loop hit its retry ceiling. Structural guard: unreachable in
+/// practice, and exists so a logic bug surfaces as an error rather than a hung
+/// terminal.
+/// </summary>
+public sealed class TooManyRetriesException(string label, int limit)
+    : AppException($"gave up reading \"{label}\" after {limit} attempts")
+{
+    public string Label { get; } = label;
+
+    public int Limit { get; } = limit;
+}
+
+public sealed class SchoolNotFoundException(SchoolCode code)
+    : AppException($"no school with code {code}")
+{
+    public SchoolCode Code { get; } = code;
+}
+
+public sealed class ManagerNotFoundException(ManagerId id)
+    : AppException($"no manager with ID {id}")
+{
+    public ManagerId Id { get; } = id;
+}
