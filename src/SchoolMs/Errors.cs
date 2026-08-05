@@ -215,3 +215,19 @@ public sealed class BelowPassMarkException(int score, int required)
 
     public int Required { get; } = required;
 }
+
+public sealed class NotGraduatedException(StudentId student, CourseCode course)
+    : AppException($"{student} is not marked as graduated in {course}")
+{
+    public StudentId Student { get; } = student;
+
+    public CourseCode Course { get; } = course;
+}
+
+public sealed class AlreadyGraduatedException(StudentId student, CourseCode course)
+    : AppException($"{student} is already marked as graduated in {course}")
+{
+    public StudentId Student { get; } = student;
+
+    public CourseCode Course { get; } = course;
+}
