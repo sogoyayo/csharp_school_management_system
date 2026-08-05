@@ -77,4 +77,16 @@ public static partial class Validate
         var digits = value.Count(char.IsAsciiDigit);
         return digits is >= 7 and <= 15 ? null : "phone must contain 7-15 digits";
     }
+
+    public static string? QuestionText(string value) =>
+        Between(value, 5, 200) ? null : "question text must be 5-200 characters";
+
+    public static string? AnswerText(string value) =>
+        Between(value, 1, 100) ? null : "answer must be 1-100 characters";
+
+    public static string? CourseTitle(string value) =>
+        Between(value, 3, 60) ? null : "course title must be 3-60 characters";
+
+    public static string? GradeLabel(string value) =>
+        Between(value, 1, 30) ? null : "grade label must be 1-30 characters";
 }
