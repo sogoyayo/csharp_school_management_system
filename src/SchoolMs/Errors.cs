@@ -116,3 +116,48 @@ public sealed class ManagerNotFoundException(ManagerId id)
 {
     public ManagerId Id { get; } = id;
 }
+
+public sealed class TeacherNotFoundException(TeacherId id)
+    : AppException($"no teacher with ID {id}")
+{
+    public TeacherId Id { get; } = id;
+}
+
+public sealed class StudentNotFoundException(StudentId id)
+    : AppException($"no student with ID {id}")
+{
+    public StudentId Id { get; } = id;
+}
+
+public sealed class CourseNotFoundException(CourseCode code)
+    : AppException($"no course with code {code}")
+{
+    public CourseCode Code { get; } = code;
+}
+
+/// <summary>An ID that exists, but belongs to a different school.</summary>
+public sealed class WrongSchoolException(string id, SchoolCode belongsTo, SchoolCode usedAt)
+    : AppException($"{id} belongs to school {belongsTo} and cannot be used at {usedAt}")
+{
+    public string Id { get; } = id;
+
+    public SchoolCode BelongsTo { get; } = belongsTo;
+
+    public SchoolCode UsedAt { get; } = usedAt;
+}
+
+public sealed class WrongSchoolCodeException() : AppException("that school code is not recognised");
+
+public sealed class CourseAlreadyAssignedException(CourseCode course, TeacherId teacher)
+    : AppException($"{course} is already assigned to {teacher} — unassign them first")
+{
+    public CourseCode Course { get; } = course;
+
+    public TeacherId Teacher { get; } = teacher;
+}
+
+public sealed class CourseNotAssignedException(CourseCode course)
+    : AppException($"{course} has no teacher assigned")
+{
+    public CourseCode Course { get; } = course;
+}
