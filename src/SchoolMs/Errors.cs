@@ -231,3 +231,17 @@ public sealed class AlreadyGraduatedException(StudentId student, CourseCode cour
 
     public CourseCode Course { get; } = course;
 }
+
+public sealed class InvalidTemplateException(TemplateException reason)
+    : AppException($"invalid grading template: {reason.Message}")
+{
+    public TemplateException Reason { get; } = reason;
+}
+
+public sealed class DuplicateCourseException(CourseCode code)
+    : AppException($"this school already has a course {code}")
+{
+    public CourseCode Code { get; } = code;
+}
+
+public sealed class ValidationException(string message) : AppException(message);
