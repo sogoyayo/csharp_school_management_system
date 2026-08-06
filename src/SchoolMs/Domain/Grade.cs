@@ -126,4 +126,13 @@ public static class Grades
             Of('F', "Fail", 0, 49),
         ],
         50);
+
+    /// <summary>Total by construction: the bands cover 0..100 and the score is clamped.</summary>
+    public static Band GradeFor(GradingTemplate template, int score)
+    {
+        var clamped = Math.Clamp(score, 0, 100);
+        return template.Bands.FirstOrDefault(b => b.Contains(clamped)) ?? Unclassified;
+    }
+
+    public static bool Passed(GradingTemplate template, int score) => score >= template.PassMark;
 }
