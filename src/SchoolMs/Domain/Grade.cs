@@ -35,4 +35,95 @@ public static class Grades
 
     public static Band Of(char letter, string label, int min, int max) =>
         new(char.ToUpperInvariant(letter), label, min, max);
+
+    /// <summary>Validates a candidate scale and takes ownership of it.</summary>
+    public static GradingTemplate Build(IReadOnlyList<Band> candidate, int passMark)
+    {
+        if (candidate.Count < 2)
+        {
+            throw new TooFewBandsException(candidate.Count);
+        }
+
+        foreach (var band in candidate)
+        {
+            if (band.Min > band.Max)
+            {
+                throw new InvertedBandException(band.Letter, band.Min, band.Max);
+            }
+        }
+
+        var seen = new HashSet<char>();
+        foreach (var band in candidate)
+        {
+            if (!seen.Add(band.Letter))
+            {
+                throw new DuplicateLetterException(band.Letter);
+            }
+        }
+
+        // Highest band first, so the scale reads the way it is printed.
+        var ordered = candidate.OrderByDescending(b => b.Min).ToList();
+
+        var highest = ordered.Max(b => b.Max);
+        if (highest != 100)
+        {
+            throw new MissingCeilingException(highest);
+        }
+
+        var lowest = ordered.Min(b => b.Min);
+        if (lowest != 0)
+        {
+            throw new MissingFloorException(lowest);
+        }
+
+        // Walk neighbouring pairs: the lower band must stop exactly one point
+        // below where the upper one starts.
+        for (var i = 0; i + 1 < ordered.Count; i++)
+        {
+            var (upper, lower) = (ordered[i], ordered[i + 1]);
+            if (lower.Max >= upper.Min)
+            {
+                throw new OverlapException(upper.Letter, lower.Letter, upper.Min);
+            }
+
+            if (lower.Max + 1 != upper.Min)
+            {
+                throw new GapException(lower.Max, upper.Min);
+            }
+        }
+
+        if (passMark is < 0 or > 100)
+        {
+            throw new PassMarkOutOfRangeException(passMark);
+        }
+
+        // A pass mark inside a band would split it: two students sharing a
+        // letter, one passing and one not.
+        if (!ordered.Any(b => b.Min == passMark))
+        {
+            var containing = ordered.FirstOrDefault(b => b.Contains(passMark))?.Letter ?? '?';
+            throw new PassMarkOffBoundaryException(passMark, containing);
+        }
+
+        return new GradingTemplate(ordered, passMark);
+    }
+
+    /// <summary>
+    /// The scale every course starts with.
+    /// </summary>
+    /// <remarks>
+    /// Ten questions worth ten points each means scores are always multiples
+    /// of ten, so the bands are cut on multiples of ten too — otherwise a band
+    /// like <c>45..49</c> could never be awarded to anyone.
+    /// </remarks>
+    public static GradingTemplate DefaultScale() => Build(
+        [
+            Of('A', "Distinction", 90, 100),
+            Of('B', "Very good", 80, 89),
+            Of('C', "Good", 70, 79),
+            Of('D', "Credit", 60, 69),
+            Of('E', "Pass", 50, 59),
+            Of('F', "Fail", 0, 49),
+        ],
+        50);
 }
