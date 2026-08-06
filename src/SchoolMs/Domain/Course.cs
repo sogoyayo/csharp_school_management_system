@@ -30,4 +30,45 @@ public sealed class Course(CourseCode code, string title, IReadOnlyList<Question
     public IReadOnlyList<Question> Questions { get; set; } = questions;
 
     public TeacherId? Teacher { get; set; }
+
+    public GradingTemplate Grading { get; set; } = Grades.DefaultScale();
+
+    /// <summary>
+    /// Derived from the question count rather than stored, so it cannot
+    /// disagree with the questions actually present.
+    /// </summary>
+    public CourseState State =>
+        Questions.Count >= QuestionsPerCourse ? CourseState.Open : CourseState.Draft;
+
+    public bool IsOpen => State == CourseState.Open;
+
+    /// <summary>
+    /// Marks a full set of answers, as a percentage.
+    /// </summary>
+    /// <remarks>
+    /// Expressed as a percentage rather than <c>correct * 10</c> so that a
+    /// course with a different question count still yields a score the bands
+    /// can interpret. Unanswered questions count as wrong; surplus answers are
+    /// ignored.
+    /// </remarks>
+    public int Score(IReadOnlyList<Answer> answers)
+    {
+        var total = Questions.Count;
+        if (total == 0)
+        {
+            return 0;
+        }
+
+        var correct = 0;
+        var checkedCount = Math.Min(total, answers.Count);
+        for (var i = 0; i < checkedCount; i++)
+        {
+            if (Questions[i].IsCorrect(answers[i]))
+            {
+                correct++;
+            }
+        }
+
+        return correct * 100 / total;
+    }
 }
