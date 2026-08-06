@@ -21,4 +21,28 @@ public sealed class Student(StudentId id, Contact contact)
     public StudentId Id { get; } = id;
 
     public Contact Contact { get; } = contact;
+
+    public IReadOnlyList<CourseCode> Enrolments => enrolments;
+
+    public bool HasRoom => enrolments.Count < MaxEnrolments;
+
+    public bool IsEnrolledIn(CourseCode code) => enrolments.Contains(code);
+
+    /// <summary>
+    /// Adds a course. Returns <c>false</c> if the student is full or already
+    /// holds it — the caller turns that into the right error, since only it
+    /// knows which of the two happened.
+    /// </summary>
+    public bool AddEnrolment(CourseCode code)
+    {
+        if (!HasRoom || IsEnrolledIn(code))
+        {
+            return false;
+        }
+
+        enrolments.Add(code);
+        return true;
+    }
+
+    public bool RemoveEnrolment(CourseCode code) => enrolments.Remove(code);
 }
