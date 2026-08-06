@@ -135,4 +135,26 @@ public static class Grades
     }
 
     public static bool Passed(GradingTemplate template, int score) => score >= template.PassMark;
+
+    /// <summary>
+    /// Bands no student could ever be awarded, given that scores only land on
+    /// multiples of <paramref name="step"/>. Advisory, not an error — an
+    /// unusual scale may be deliberate.
+    /// </summary>
+    public static IReadOnlyList<char> UnreachableBands(GradingTemplate template, int step)
+    {
+        if (step <= 0)
+        {
+            return [];
+        }
+
+        return template.Bands
+            .Where(b => !Enumerable.Range(b.Min, b.Max - b.Min + 1).Any(s => s % step == 0))
+            .Select(b => b.Letter)
+            .ToList();
+    }
+
+    /// <summary>The highest grade on this scale, for the closing quiz message.</summary>
+    public static char? TopLetter(GradingTemplate template) =>
+        template.Bands.Count > 0 ? template.Bands[0].Letter : null;
 }
