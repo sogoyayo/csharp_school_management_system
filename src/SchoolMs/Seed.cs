@@ -98,4 +98,79 @@ public static class Seed
             ["rollups", "mining", "hashing", "airdrops"],
             0),
     ];
+
+    private static readonly Question[] Prompt =
+    [
+        Questions.MultipleChoice(
+            "What is it called when a prompt includes worked examples?",
+            ["zero-shot", "few-shot", "fine-tuning", "pre-training"],
+            1),
+        Questions.TrueFalse(
+            "Asking a model to reason step by step is called chain-of-thought prompting.", true),
+        Questions.FillInGap("A prompt that supplies no examples at all is called ___-shot", "zero"),
+        Questions.MultipleChoice(
+            "Which part of a prompt sets the model's persona and standing rules?",
+            ["system prompt", "temperature", "token limit", "stop sequence"],
+            0),
+        Questions.TrueFalse(
+            "Raising the temperature generally makes output more deterministic.", false),
+        Questions.FillInGap("The unit a language model measures text in is the ___", "token"),
+        Questions.MultipleChoice(
+            "What limits how much text a model can consider at once?",
+            ["context window", "vocabulary", "batch size", "learning rate"],
+            0),
+        Questions.TrueFalse(
+            "Specifying an output format in the prompt makes parsing the reply easier.", true),
+        Questions.FillInGap(
+            "When a model states something false with confidence, it is called a ___",
+            "hallucination"),
+        Questions.MultipleChoice(
+            "Which setting change makes output more reproducible?",
+            ["higher temperature", "lower temperature", "a longer prompt", "more examples"],
+            1),
+    ];
+
+    private static readonly Question[] Web2 =
+    [
+        Questions.MultipleChoice(
+            "Which HTTP method conventionally creates a new resource?",
+            ["GET", "POST", "HEAD", "OPTIONS"],
+            1),
+        Questions.TrueFalse("HTTP 404 means the server refuses to authorise the request.", false),
+        Questions.FillInGap(
+            "The scheme that carries HTTP over an encrypted connection is ___", "https"),
+        Questions.MultipleChoice(
+            "Which status code family indicates a client error?", ["2xx", "3xx", "4xx", "5xx"], 2),
+        Questions.TrueFalse(
+            "Cookies are stored by the browser and sent back on later requests.", true),
+        Questions.FillInGap(
+            "The API style built around resources and HTTP verbs is called ___", "REST", "RESTful"),
+        Questions.MultipleChoice(
+            "What does DNS resolve a domain name into?",
+            ["an IP address", "a MAC address", "a port number", "a certificate"],
+            0),
+        Questions.TrueFalse("JSON is a language-independent data interchange format.", true),
+        Questions.FillInGap(
+            "The part of a URL after the question mark is called the query ___",
+            "string",
+            "parameters"),
+        Questions.MultipleChoice(
+            "Which browser storage is discarded when the tab is closed?",
+            ["sessionStorage", "localStorage", "IndexedDB", "cookies"],
+            0),
+    ];
+
+    private static readonly (string Code, string Title, Question[] Questions)[] CatalogueEntries =
+    [
+        ("RUST", "Rust Programming", Rust),
+        ("SOLIDITY", "Solidity & Smart Contracts", Solidity),
+        ("WEB3", "Web3 Fundamentals", Web3),
+        ("PROMPT", "Prompt Engineering", Prompt),
+        ("WEB2", "Web2 Foundations", Web2),
+    ];
+
+    /// <summary>The five courses every new school starts with.</summary>
+    public static IReadOnlyList<Course> Catalogue() => CatalogueEntries
+        .Select(entry => new Course(CourseCode.Parse(entry.Code), entry.Title, entry.Questions))
+        .ToList();
 }
