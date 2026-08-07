@@ -64,4 +64,38 @@ public static class Seed
             ["msg.sender", "tx.origin", "block.coinbase", "address(this)"],
             0),
     ];
+
+    private static readonly Question[] Web3 =
+    [
+        Questions.MultipleChoice(
+            "Which field in a block links it to the one before it?",
+            ["nonce", "previous hash", "merkle root", "timestamp"],
+            1),
+        Questions.TrueFalse("Anyone can read the ledger of a public blockchain.", true),
+        Questions.FillInGap(
+            "A program that runs on a blockchain is called a smart ___",
+            "contract",
+            "smart contract"),
+        Questions.MultipleChoice(
+            "Which consensus mechanism requires validators to lock up tokens?",
+            ["proof of work", "proof of stake", "proof of authority", "proof of burn"],
+            1),
+        Questions.TrueFalse(
+            "You should paste your private key into a dApp to connect your wallet.", false),
+        Questions.FillInGap(
+            "A token whose units are each unique rather than interchangeable is an ___",
+            "NFT",
+            "non-fungible token"),
+        Questions.MultipleChoice(
+            "Which of these can be shared publicly to receive funds?",
+            ["seed phrase", "wallet address", "private key", "keystore password"],
+            1),
+        Questions.TrueFalse("A confirmed transaction can be edited later by its sender.", false),
+        Questions.FillInGap(
+            "A batch of transactions committed to the chain together is called a ___", "block"),
+        Questions.MultipleChoice(
+            "Which is a Layer 2 scaling approach?",
+            ["rollups", "mining", "hashing", "airdrops"],
+            0),
+    ];
 }
