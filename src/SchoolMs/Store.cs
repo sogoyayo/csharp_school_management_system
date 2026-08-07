@@ -196,4 +196,179 @@ public interface ISchoolStore
     int Count { get; }
 
     bool IsEmpty { get; }
+
+    ManagerId NextManagerId();
+
+    TeacherId NextTeacherId();
+
+    StudentId NextStudentId();
+
+    /// <summary>A code not already in use. Guaranteed to terminate.</summary>
+    SchoolCode FreshSchoolCode();
+
+    void InsertSchool(School school);
+
+    School GetSchool(SchoolCode code);
+
+    IReadOnlyList<School> Schools();
+
+    SchoolCode SchoolOfManager(ManagerId id);
+
+    SchoolCode SchoolOfTeacher(TeacherId id);
+
+    SchoolCode SchoolOfStudent(StudentId id);
+
+    /// <summary>
+    /// The isolation gate. Every service taking a teacher ID runs this first,
+    /// so an ID from another tenant is refused even if the menu never offered
+    /// it.
+    /// </summary>
+    void AssertTeacherAt(TeacherId id, SchoolCode school);
+
+    void AssertStudentAt(StudentId id, SchoolCode school);
+
+    void AddTeacher(SchoolCode school, Teacher who);
+
+    void AddStudent(SchoolCode school, Student who);
+
+    void AddCourse(SchoolCode school, Course course);
+
+    void Link(SchoolCode school, TeacherId who, CourseCode what);
+
+    TeacherId? Unlink(SchoolCode school, CourseCode what);
+}
+
+/// <summary>
+/// The in-memory <see cref="ISchoolStore"/>.
+/// </summary>
+/// <remarks>
+/// Person IDs come from <em>global</em> counters, which makes <c>TCH-001</c>
+/// unique across the whole system and lets a login resolve its tenant with a
+/// single dictionary lookup instead of searching every school.
+/// </remarks>
+public sealed class Registry : ISchoolStore
+{
+    private readonly Dictionary<SchoolCode, School> schools = [];
+    private readonly Dictionary<ManagerId, SchoolCode> managerIndex = [];
+    private readonly Dictionary<TeacherId, SchoolCode> teacherIndex = [];
+    private readonly Dictionary<StudentId, SchoolCode> studentIndex = [];
+
+    private int nextManager;
+    private int nextTeacher;
+    private int nextStudent;
+    private uint seed;
+
+    /// <summary>Seeded explicitly in tests so generated codes are reproducible.</summary>
+    public Registry(int seed) => this.seed = (uint)seed == 0 ? 1u : (uint)seed;
+
+    public Registry()
+        : this(Environment.TickCount)
+    {
+    }
+
+    public int Count => schools.Count;
+
+    public bool IsEmpty => schools.Count == 0;
+
+    public ManagerId NextManagerId() => new(++nextManager);
+
+    public TeacherId NextTeacherId() => new(++nextTeacher);
+
+    public StudentId NextStudentId() => new(++nextStudent);
+
+    /// <summary>
+    /// The linear probe at the end is what guarantees this terminates rather
+    /// than merely being very likely to.
+    /// </summary>
+    public SchoolCode FreshSchoolCode()
+    {
+        for (var i = 0; i < 64; i++)
+        {
+            var candidate = new SchoolCode(1000 + (int)(NextRandom() * 9000));
+            if (!schools.ContainsKey(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        for (var n = 1000; n <= 9999; n++)
+        {
+            var candidate = new SchoolCode(n);
+            if (!schools.ContainsKey(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return new SchoolCode(0);
+    }
+
+    public void InsertSchool(School school)
+    {
+        managerIndex[school.Manager.Id] = school.Code;
+        schools[school.Code] = school;
+    }
+
+    public School GetSchool(SchoolCode code) =>
+        schools.TryGetValue(code, out var found) ? found : throw new SchoolNotFoundException(code);
+
+    public IReadOnlyList<School> Schools() => schools.Values.OrderBy(s => s.Code).ToList();
+
+    public SchoolCode SchoolOfManager(ManagerId id) =>
+        managerIndex.TryGetValue(id, out var found) ? found : throw new ManagerNotFoundException(id);
+
+    public SchoolCode SchoolOfTeacher(TeacherId id) =>
+        teacherIndex.TryGetValue(id, out var found) ? found : throw new TeacherNotFoundException(id);
+
+    public SchoolCode SchoolOfStudent(StudentId id) =>
+        studentIndex.TryGetValue(id, out var found) ? found : throw new StudentNotFoundException(id);
+
+    public void AssertTeacherAt(TeacherId id, SchoolCode school)
+    {
+        var owner = SchoolOfTeacher(id);
+        if (owner != school)
+        {
+            throw new WrongSchoolException(id.ToString(), owner, school);
+        }
+    }
+
+    public void AssertStudentAt(StudentId id, SchoolCode school)
+    {
+        var owner = SchoolOfStudent(id);
+        if (owner != school)
+        {
+            throw new WrongSchoolException(id.ToString(), owner, school);
+        }
+    }
+
+    public void AddTeacher(SchoolCode school, Teacher who)
+    {
+        GetSchool(school).AddTeacher(who);
+        teacherIndex[who.Id] = school;
+    }
+
+    public void AddStudent(SchoolCode school, Student who)
+    {
+        GetSchool(school).AddStudent(who);
+        studentIndex[who.Id] = school;
+    }
+
+    public void AddCourse(SchoolCode school, Course course) => GetSchool(school).AddCourse(course);
+
+    public void Link(SchoolCode school, TeacherId who, CourseCode what) =>
+        GetSchool(school).LinkTeacher(who, what);
+
+    public TeacherId? Unlink(SchoolCode school, CourseCode what) =>
+        GetSchool(school).UnlinkTeacher(what);
+
+    /// <summary>
+    /// A small deterministic PRNG. No dependency on <see cref="Random"/>, so a
+    /// seeded registry generates the same school codes on every platform and
+    /// in every run.
+    /// </summary>
+    private double NextRandom()
+    {
+        seed = unchecked((seed * 1_664_525) + 1_013_904_223);
+        return seed / 4_294_967_296.0;
+    }
 }
