@@ -171,3 +171,39 @@ public interface IGradingService
     /// <summary>Open to anyone who can see the course; only its teacher may edit.</summary>
     GradingTemplate Template(SchoolCode school, CourseCode course);
 }
+
+/// <summary>
+/// Clearing a student to graduate.
+/// </summary>
+/// <remarks>
+/// Scoring is automatic; graduation is a judgement the teacher makes — and one
+/// the program checks, refusing below the pass mark with both numbers named.
+/// </remarks>
+public interface IMarkingService
+{
+    int MarkGraduated(SchoolCode school, TeacherId teacher, StudentId student, CourseCode course);
+
+    void RevokeGraduation(
+        SchoolCode school,
+        TeacherId teacher,
+        StudentId student,
+        CourseCode course);
+}
+
+/// <summary>
+/// Results, and who graduated.
+/// </summary>
+/// <remarks>
+/// Nothing here is stored — every figure is computed at the moment it is asked
+/// for, so a report can never disagree with the data behind it.
+/// </remarks>
+public interface IReportingService
+{
+    CourseResult CourseResult(SchoolCode school, StudentId student, CourseCode course);
+
+    StudentReport StudentReport(SchoolCode school, StudentId student);
+
+    IReadOnlyList<StudentReport> SchoolRoll(SchoolCode school);
+
+    IReadOnlyList<RosterRow> CourseResults(SchoolCode school, CourseCode course);
+}
