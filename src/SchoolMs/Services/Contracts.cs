@@ -68,4 +68,32 @@ public sealed record RosterRow(StudentId Student, string Name, CourseResult Resu
 public interface ISchoolService
 {
     CreatedSchool Create(NewSchool request);
+
+    /// <summary>
+    /// Adds a course the manager authored. It arrives as a draft unless it
+    /// already carries a full question set, and a draft can be neither
+    /// enrolled in nor examined.
+    /// </summary>
+    CourseState CreateCourse(
+        SchoolCode school,
+        CourseCode code,
+        string title,
+        IReadOnlyList<Question> questions);
+}
+
+/// <summary>
+/// Teachers and students joining a school.
+/// </summary>
+/// <remarks>
+/// Both routes — the manager adding somebody, or somebody registering
+/// themselves with the school's code — end in the same method.
+/// </remarks>
+public interface IRegistrationService
+{
+    /// <summary>The gate for self-registration: does this code name a real school?</summary>
+    SchoolCode VerifySchoolCode(SchoolCode code);
+
+    TeacherId AddTeacher(SchoolCode school, Contact contact);
+
+    StudentId AddStudent(SchoolCode school, Contact contact);
 }
