@@ -63,4 +63,62 @@ public sealed class School
 
     public Teacher GetTeacher(TeacherId id) =>
         teachers.TryGetValue(id, out var found) ? found : throw new TeacherNotFoundException(id);
+
+    public Student GetStudent(StudentId id) =>
+        students.TryGetValue(id, out var found) ? found : throw new StudentNotFoundException(id);
+
+    public void AddCourse(Course course) => courses[course.Code] = course;
+
+    public void AddTeacher(Teacher who) => teachers[who.Id] = who;
+
+    public void AddStudent(Student who) => students[who.Id] = who;
+
+    /// <summary>
+    /// Points a course at a teacher and records it in the index. Callers must
+    /// have checked the course is free; this is storage, not policy.
+    /// </summary>
+    public void LinkTeacher(TeacherId who, CourseCode what)
+    {
+        if (!courses.TryGetValue(what, out var course))
+        {
+            return;
+        }
+
+        course.Teacher = who;
+        if (!teacherCourses.TryGetValue(who, out var held))
+        {
+            held = [];
+            teacherCourses[who] = held;
+        }
+
+        held.Add(what);
+    }
+
+    public TeacherId? UnlinkTeacher(CourseCode what)
+    {
+        if (!courses.TryGetValue(what, out var course) || course.Teacher is not { } previous)
+        {
+            return null;
+        }
+
+        course.Teacher = null;
+        if (teacherCourses.TryGetValue(previous, out var held))
+        {
+            held.Remove(what);
+            if (held.Count == 0)
+            {
+                teacherCourses.Remove(previous);
+            }
+        }
+
+        return previous;
+    }
+
+    public IReadOnlyList<Course> CoursesOf(TeacherId who) =>
+        teacherCourses.TryGetValue(who, out var held)
+            ? CoursesSorted.Where(c => held.Contains(c.Code)).ToList()
+            : [];
+
+    public bool Teaches(TeacherId who, CourseCode what) =>
+        teacherCourses.TryGetValue(who, out var held) && held.Contains(what);
 }
