@@ -97,3 +97,31 @@ public interface IRegistrationService
 
     StudentId AddStudent(SchoolCode school, Contact contact);
 }
+
+/// <summary>
+/// Putting a teacher in charge of a course.
+/// </summary>
+/// <remarks>
+/// A course has at most one teacher; a teacher may hold any number. Handing a
+/// course over takes two deliberate steps, so nobody loses one by accident.
+/// </remarks>
+public interface IAssignmentService
+{
+    void Assign(SchoolCode school, TeacherId teacher, CourseCode course);
+
+    /// <summary>Frees a course, reporting who held it.</summary>
+    TeacherId Unassign(SchoolCode school, CourseCode course);
+}
+
+/// <summary>Students taking courses: one or two, never three, and only open ones.</summary>
+public interface IEnrollmentService
+{
+    void Enroll(SchoolCode school, StudentId student, CourseCode course);
+
+    /// <summary>
+    /// Drops a course and erases its record — a score and a graduation mark
+    /// for a course you no longer hold would be inherited by a later
+    /// re-enrolment nobody re-earned.
+    /// </summary>
+    void Drop(SchoolCode school, StudentId student, CourseCode course);
+}
