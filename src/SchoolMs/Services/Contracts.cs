@@ -125,3 +125,49 @@ public interface IEnrollmentService
     /// </summary>
     void Drop(SchoolCode school, StudentId student, CourseCode course);
 }
+
+/// <summary>
+/// Sitting a quiz.
+/// </summary>
+/// <remarks>
+/// Retakes are unlimited and the latest sitting is the live result, even when
+/// it is worse. A student already cleared for graduation who re-sits and drops
+/// below the pass mark has that clearance revoked automatically — the
+/// alternative would be a graduate whose live score does not qualify.
+/// </remarks>
+public interface IQuizService
+{
+    void Eligibility(SchoolCode school, StudentId student, CourseCode course);
+
+    IReadOnlyList<Question> Paper(SchoolCode school, StudentId student, CourseCode course);
+
+    int NextAttemptNumber(SchoolCode school, StudentId student, CourseCode course);
+
+    QuizOutcome Submit(
+        SchoolCode school,
+        StudentId student,
+        CourseCode course,
+        IReadOnlyList<Answer> answers);
+}
+
+/// <summary>
+/// Editing a course's grading scale — owned by the teacher assigned to it.
+/// </summary>
+/// <remarks>
+/// Grades are derived, so a saved scale re-grades the whole course instantly.
+/// And raising the pass mark can strand students already cleared to graduate:
+/// rather than leave a graduate below the bar, the save revokes exactly those
+/// clearances and reports whose.
+/// </remarks>
+public interface IGradingService
+{
+    TemplateOutcome UpdateTemplate(
+        SchoolCode school,
+        TeacherId teacher,
+        CourseCode course,
+        IReadOnlyList<Band> bands,
+        int passMark);
+
+    /// <summary>Open to anyone who can see the course; only its teacher may edit.</summary>
+    GradingTemplate Template(SchoolCode school, CourseCode course);
+}
