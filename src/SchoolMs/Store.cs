@@ -121,4 +121,79 @@ public sealed class School
 
     public bool Teaches(TeacherId who, CourseCode what) =>
         teacherCourses.TryGetValue(who, out var held) && held.Contains(what);
+
+    /// <summary>Students holding a given course, in ID order.</summary>
+    public IReadOnlyList<Student> Roster(CourseCode what) =>
+        StudentsSorted.Where(s => s.IsEnrolledIn(what)).ToList();
+
+    public AttemptLog? Attempts(StudentId who, CourseCode what) =>
+        attempts.TryGetValue(who, out var theirs) && theirs.TryGetValue(what, out var log)
+            ? log
+            : null;
+
+    public AttemptLog AttemptsMut(StudentId who, CourseCode what)
+    {
+        if (!attempts.TryGetValue(who, out var theirs))
+        {
+            theirs = [];
+            attempts[who] = theirs;
+        }
+
+        if (!theirs.TryGetValue(what, out var log))
+        {
+            log = new AttemptLog();
+            theirs[what] = log;
+        }
+
+        return log;
+    }
+
+    public int? LiveScore(StudentId who, CourseCode what) => Attempts(who, what)?.LiveScore;
+
+    public bool IsGraduated(StudentId who, CourseCode what) =>
+        graduations.TryGetValue(who, out var held) && held.Contains(what);
+
+    public void SetGraduated(StudentId who, CourseCode what)
+    {
+        if (!graduations.TryGetValue(who, out var held))
+        {
+            held = [];
+            graduations[who] = held;
+        }
+
+        held.Add(what);
+    }
+
+    public bool ClearGraduated(StudentId who, CourseCode what) =>
+        graduations.TryGetValue(who, out var held) && held.Remove(what);
+
+    /// <summary>
+    /// Erases a student's history for one course. Used when they drop it:
+    /// keeping a stale score and graduation mark for a course they no longer
+    /// hold would let a re-enrolment inherit a grade nobody re-earned.
+    /// </summary>
+    public void ForgetRecord(StudentId who, CourseCode what)
+    {
+        if (attempts.TryGetValue(who, out var theirs))
+        {
+            theirs.Remove(what);
+        }
+
+        ClearGraduated(who, what);
+    }
+
+    /// <summary>Every student currently marked as graduated in a given course.</summary>
+    public IReadOnlyList<StudentId> GraduatesOf(CourseCode what) => graduations
+        .Where(entry => entry.Value.Contains(what))
+        .Select(entry => entry.Key)
+        .OrderBy(id => id)
+        .ToList();
+}
+
+/// <summary>The storage boundary the service layer depends on.</summary>
+public interface ISchoolStore
+{
+    int Count { get; }
+
+    bool IsEmpty { get; }
 }
