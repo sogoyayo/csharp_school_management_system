@@ -1,0 +1,71 @@
+using SchoolMs.Domain;
+
+namespace SchoolMs.Services;
+
+public sealed record NewSchool(string Name, string Address, Contact Owner);
+
+public sealed record CreatedSchool(SchoolCode Code, ManagerId Manager, int SeededCourses);
+
+/// <param name="PreviousScore">The score this sitting replaced, if any.</param>
+/// <param name="BestScore">The highest this student has ever scored on the course.</param>
+/// <param name="GraduationRevoked">
+/// Set when this sitting cost the student a graduation they already held.
+/// </param>
+public sealed record QuizOutcome(
+    int AttemptNumber,
+    int Score,
+    char Letter,
+    string Label,
+    int PassMark,
+    bool Passed,
+    int? PreviousScore,
+    int BestScore,
+    bool GraduationRevoked);
+
+/// <param name="Revoked">Students whose graduation this edit took away.</param>
+/// <param name="Unreachable">
+/// Advisory: bands no score can land in at this question count.
+/// </param>
+public sealed record TemplateOutcome(
+    int PassMark,
+    IReadOnlyList<StudentId> Revoked,
+    IReadOnlyList<char> Unreachable);
+
+/// <param name="Score">The live score — the latest sitting, not the best.</param>
+public sealed record CourseResult(
+    CourseCode Course,
+    string Title,
+    TeacherId? Teacher,
+    int Attempts,
+    int? Score,
+    int? Best,
+    char? Letter,
+    string? Label,
+    int PassMark,
+    bool Passed,
+    bool Graduated);
+
+/// <param name="Outstanding">
+/// One line per reason they have not graduated. Empty once they have.
+/// </param>
+public sealed record StudentReport(
+    StudentId Student,
+    string Name,
+    IReadOnlyList<CourseResult> Results,
+    bool Graduated,
+    IReadOnlyList<string> Outstanding);
+
+public sealed record RosterRow(StudentId Student, string Name, CourseResult Result);
+
+/// <summary>
+/// Creating a school, and with it its one manager.
+/// </summary>
+/// <remarks>
+/// The manager is built as part of the school and there is no method here to
+/// replace them, so "exactly one manager per school, non-transferable" is a
+/// rule with no way to be broken rather than one that gets checked.
+/// </remarks>
+public interface ISchoolService
+{
+    CreatedSchool Create(NewSchool request);
+}
