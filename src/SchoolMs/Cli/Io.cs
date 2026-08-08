@@ -44,3 +44,25 @@ public sealed class StringLines : ILines
 
     public string? ReadLine() => index < lines.Length ? lines[index++] : null;
 }
+
+/// <summary>A reader that fails rather than ending — a closed terminal, say.</summary>
+public sealed class FailingLines : ILines
+{
+    public string? ReadLine() => throw new IOException("terminal went away");
+}
+
+/// <summary>Collects output, for tests.</summary>
+public sealed class StringOutput : IOutput
+{
+    private readonly System.Text.StringBuilder buffer = new();
+
+    public string Shown => buffer.ToString();
+
+    public void Write(string text) => buffer.Append(text);
+}
+
+/// <summary>An output that fails, standing in for a terminal that has gone.</summary>
+public sealed class FailingOutput : IOutput
+{
+    public void Write(string text) => throw new IOException("pipe closed");
+}
