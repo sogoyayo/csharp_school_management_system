@@ -146,3 +146,47 @@ internal sealed class DefaultAssignmentService(ISchoolStore store) : IAssignment
         return store.Unlink(school, course) ?? throw new CourseNotAssignedException(course);
     }
 }
+
+internal sealed class DefaultEnrollmentService(ISchoolStore store) : IEnrollmentService
+{
+    public void Enroll(SchoolCode school, StudentId student, CourseCode course)
+    {
+        store.AssertStudentAt(student, school);
+
+        var found = store.GetSchool(school);
+        var subject = found.GetCourse(course);
+        if (!subject.IsOpen)
+        {
+            throw new CourseNotOpenException(
+                course, subject.Questions.Count, Course.QuestionsPerCourse);
+        }
+
+        var learner = found.GetStudent(student);
+        if (learner.IsEnrolledIn(course))
+        {
+            throw new AlreadyEnrolledException(course);
+        }
+
+        if (!learner.HasRoom)
+        {
+            throw new EnrollmentLimitException(Student.MaxEnrolments);
+        }
+
+        learner.AddEnrolment(course);
+    }
+
+    public void Drop(SchoolCode school, StudentId student, CourseCode course)
+    {
+        store.AssertStudentAt(student, school);
+
+        var found = store.GetSchool(school);
+        var learner = found.GetStudent(student);
+
+        if (!learner.RemoveEnrolment(course))
+        {
+            throw new NotEnrolledException(student, course);
+        }
+
+        found.ForgetRecord(student, course);
+    }
+}
