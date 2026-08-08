@@ -86,3 +86,38 @@ internal sealed class DefaultSchoolService(ISchoolStore store) : ISchoolService
         return course.State;
     }
 }
+
+internal sealed class DefaultRegistrationService(ISchoolStore store) : IRegistrationService
+{
+    public SchoolCode VerifySchoolCode(SchoolCode code)
+    {
+        try
+        {
+            return store.GetSchool(code).Code;
+        }
+        catch (SchoolNotFoundException)
+        {
+            throw new WrongSchoolCodeException();
+        }
+    }
+
+    public TeacherId AddTeacher(SchoolCode school, Contact contact)
+    {
+        Guard.Contact(contact);
+        store.GetSchool(school); // fail before allocating an ID
+
+        var id = store.NextTeacherId();
+        store.AddTeacher(school, new Teacher(id, contact));
+        return id;
+    }
+
+    public StudentId AddStudent(SchoolCode school, Contact contact)
+    {
+        Guard.Contact(contact);
+        store.GetSchool(school);
+
+        var id = store.NextStudentId();
+        store.AddStudent(school, new Student(id, contact));
+        return id;
+    }
+}
