@@ -48,3 +48,41 @@ internal static class Guard
         }
     }
 }
+
+internal sealed class DefaultSchoolService(ISchoolStore store) : ISchoolService
+{
+    public CreatedSchool Create(NewSchool request)
+    {
+        Guard.Check(Validate.SchoolName(request.Name.Trim()));
+        Guard.Check(Validate.Address(request.Address.Trim()));
+        Guard.Contact(request.Owner);
+
+        var manager = new Manager(store.NextManagerId(), request.Owner);
+        var code = store.FreshSchoolCode();
+        var courses = Seed.Catalogue();
+
+        store.InsertSchool(
+            new School(code, request.Name.Trim(), request.Address.Trim(), manager, courses));
+
+        return new CreatedSchool(code, manager.Id, courses.Count);
+    }
+
+    public CourseState CreateCourse(
+        SchoolCode school,
+        CourseCode code,
+        string title,
+        IReadOnlyList<Question> questions)
+    {
+        Guard.Check(Validate.CourseTitle(title.Trim()));
+
+        var found = store.GetSchool(school);
+        if (found.HasCourse(code))
+        {
+            throw new DuplicateCourseException(code);
+        }
+
+        var course = new Course(code, title.Trim(), questions);
+        found.AddCourse(course);
+        return course.State;
+    }
+}
