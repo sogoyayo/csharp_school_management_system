@@ -121,3 +121,28 @@ internal sealed class DefaultRegistrationService(ISchoolStore store) : IRegistra
         return id;
     }
 }
+
+internal sealed class DefaultAssignmentService(ISchoolStore store) : IAssignmentService
+{
+    public void Assign(SchoolCode school, TeacherId teacher, CourseCode course)
+    {
+        store.AssertTeacherAt(teacher, school);
+
+        var found = store.GetSchool(school);
+        found.GetTeacher(teacher);
+
+        if (found.GetCourse(course).Teacher is { } existing)
+        {
+            throw new CourseAlreadyAssignedException(course, existing);
+        }
+
+        store.Link(school, teacher, course);
+    }
+
+    public TeacherId Unassign(SchoolCode school, CourseCode course)
+    {
+        store.GetSchool(school).GetCourse(course);
+
+        return store.Unlink(school, course) ?? throw new CourseNotAssignedException(course);
+    }
+}
