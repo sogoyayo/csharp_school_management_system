@@ -108,4 +108,12 @@ public static class Render
             + "  Think you can do better? You are welcome to retake it.\n"
             + "  Just note the latest attempt always replaces the last — even a lower one.\n";
     }
+
+    public static string SchoolProfile(School school) =>
+        $"  code      {school.Code}\n"
+        + $"  name      {school.Name}\n"
+        + $"  address   {school.Address}\n"
+        + $"  manager   {school.Manager.Contact.Name} ({school.Manager.Id})\n"
+        + $"  courses   {school.CourseCount}   teachers {school.TeacherCount}   "
+        + $"students {school.StudentCount}\n";
 }
