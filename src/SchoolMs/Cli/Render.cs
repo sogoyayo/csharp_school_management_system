@@ -52,4 +52,60 @@ public static class Render
     /// </remarks>
     public static string Verdict(Question question, Answer answer) =>
         question.IsCorrect(answer) ? $"  {Tick} Correct answer." : $"  {Cross} Incorrect answer.";
+
+    /// <summary>
+    /// The right answer, shaped for whichever kind of question it belongs to.
+    /// For staff eyes only: the manager's course inspection, and nothing a
+    /// student can reach.
+    /// </summary>
+    public static string CorrectAnswer(Question question) => question.Kind switch
+    {
+        // Numbered, so it matches what the student was looking at.
+        QuestionKind.MultipleChoice mcq =>
+            mcq.Correct >= 0 && mcq.Correct < mcq.Options.Count
+                ? $"{mcq.Correct + 1}) {mcq.Options[mcq.Correct]}"
+                : "(none)",
+        QuestionKind.TrueFalse trueFalse => trueFalse.Correct ? "true" : "false",
+        QuestionKind.FillInGap gap when gap.Accepted.Count == 0 => "(none)",
+        QuestionKind.FillInGap gap when gap.Accepted.Count == 1 => gap.Accepted[0],
+        QuestionKind.FillInGap gap =>
+            $"{gap.Accepted[0]}   (also accepted: {string.Join(", ", gap.Accepted.Skip(1))})",
+        _ => throw new System.Diagnostics.UnreachableException($"unhandled kind: {question.Kind}"),
+    };
+
+    /// <summary>
+    /// Closing advice after a paper is marked.
+    /// </summary>
+    /// <remarks>
+    /// Three tiers, keyed off the course's <em>own</em> scale rather than any
+    /// hardcoded number, so a teacher who moves the pass mark moves this
+    /// message with it.
+    ///
+    /// Every tier that mentions retaking also states that the latest attempt
+    /// replaces the last. For somebody who just scored well that is a warning,
+    /// not a footnote — a worse retake really does become their standing
+    /// score.
+    /// </remarks>
+    public static string RetakeAdvice(QuizOutcome outcome, char? topLetter)
+    {
+        if (!outcome.Passed)
+        {
+            return $"\n  You scored {outcome.Score}, below the pass mark of {outcome.PassMark}.\n"
+                + "  Don't stop here — you can retake this quiz as many times as you need,\n"
+                + "  and a better attempt replaces this one. Have another go.\n";
+        }
+
+        if (topLetter is not null && topLetter == outcome.Letter)
+        {
+            return $"\n  Outstanding — {outcome.Score} is the highest grade on this course "
+                + $"({outcome.Letter}, {outcome.Label}).\n"
+                + "  You can retake it, but there is nothing left to gain, and the latest\n"
+                + "  attempt always replaces the last.\n";
+        }
+
+        return $"\n  You passed with {outcome.Score} ({outcome.Letter}, {outcome.Label}), "
+            + $"above the pass mark of {outcome.PassMark}.\n"
+            + "  Think you can do better? You are welcome to retake it.\n"
+            + "  Just note the latest attempt always replaces the last — even a lower one.\n";
+    }
 }
