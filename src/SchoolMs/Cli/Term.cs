@@ -37,4 +37,79 @@ public sealed class Term(ILines lines, IOutput output)
     public int AskChoice(string label, int max) => Input.PromptChoice(lines, output, label, max);
 
     public bool AskConfirm(string label) => Input.Confirm(lines, output, label);
+
+    /// <summary>
+    /// Prints a numbered list and reports whether the user chose something, as
+    /// opposed to taking the always-present cancel option.
+    /// </summary>
+    /// <remarks>
+    /// Every list in the program goes through here, so indices are bounds
+    /// checked in exactly one place.
+    /// </remarks>
+    public bool TryPick<T>(string title, IReadOnlyList<Option<T>> items, out T value)
+    {
+        value = default!;
+        if (items.Count == 0)
+        {
+            Say("  (nothing to choose from)\n");
+            return false;
+        }
+
+        Say($"\n{title}\n");
+        for (var i = 0; i < items.Count; i++)
+        {
+            Say($"  {i + 1}) {items[i].Label}\n");
+        }
+
+        Say("  0) cancel\n");
+
+        var choice = AskChoice("select", items.Count);
+        if (choice == 0)
+        {
+            return false;
+        }
+
+        value = items[choice - 1].Value;
+        return true;
+    }
+
+    /// <summary>
+    /// Runs an action, showing a service refusal and carrying on.
+    /// </summary>
+    /// <remarks>
+    /// Input failures are re-thrown instead: if the terminal has gone away
+    /// there is no point printing to it, and a bounded-retry failure means a
+    /// bug worth surfacing rather than swallowing.
+    /// </remarks>
+    public bool TryReport<T>(Func<T> action, out T value)
+    {
+        value = default!;
+        try
+        {
+            value = action();
+            return true;
+        }
+        catch (InputClosedException)
+        {
+            throw;
+        }
+        catch (TooManyRetriesException)
+        {
+            throw;
+        }
+        catch (AppException problem)
+        {
+            Say($"  x {problem.Message}\n");
+            return false;
+        }
+    }
+
+    /// <summary>Void-returning variant: reports true when the action ran.</summary>
+    public bool ReportDone(Action action) => TryReport<bool>(
+        () =>
+        {
+            action();
+            return true;
+        },
+        out _);
 }
