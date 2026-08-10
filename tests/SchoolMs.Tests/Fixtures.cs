@@ -90,4 +90,11 @@ internal static class Fixtures
         var subject = Code(course);
         return svc.Quiz.Submit(school, student, subject, AnswersFor(svc, school, subject, right));
     }
+
+    /// <summary>A terminal reading canned input, plus the buffer capturing its output.</summary>
+    public static (Term Term, StringOutput Output) Console(string input)
+    {
+        var output = new StringOutput();
+        return (new Term(new StringLines(input), output), output);
+    }
 }
