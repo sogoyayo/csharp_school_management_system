@@ -89,4 +89,59 @@ public sealed class GradeTests
         { "a pass mark below zero", [Grades.Of('A', "x", 50, 100), Grades.Of('F', "x", 0, 49)], -1 },
         { "a pass mark mid-band", [Grades.Of('A', "x", 50, 100), Grades.Of('F', "x", 0, 49)], 75 },
     };
+
+    [Theory]
+    [MemberData(nameof(Rejections))]
+    public void RejectAMalformedScale(string why, Band[] bands, int passMark)
+    {
+        Assert.NotEmpty(why);
+        Assert.ThrowsAny<TemplateException>(() => Grades.Build(bands, passMark));
+    }
+
+    [Fact]
+    public void NameTheUncoveredRangeInAGap()
+    {
+        var problem = Assert.Throws<GapException>(
+            () => Grades.Build([Grades.Of('A', "x", 80, 100), Grades.Of('F', "x", 0, 69)], 80));
+
+        Assert.Contains("70..79", problem.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FlagBandsNoScoreCanLandInWithoutRejectingThem()
+    {
+        var scale = Grades.Build(
+            [Grades.Of('A', "x", 50, 100), Grades.Of('D', "x", 45, 49), Grades.Of('F', "x", 0, 44)],
+            50);
+
+        Assert.Equal(['D'], Grades.UnreachableBands(scale, 10));
+        Assert.Empty(Grades.UnreachableBands(Grades.DefaultScale(), 10));
+        Assert.Empty(Grades.UnreachableBands(Grades.DefaultScale(), 1));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void ReportNothingForANonPositiveStep(int step) =>
+        Assert.Empty(Grades.UnreachableBands(Grades.DefaultScale(), step));
+
+    [Fact]
+    public void HaveInclusiveBandBounds()
+    {
+        var good = Grades.Of('C', "Good", 70, 79);
+        Assert.True(good.Contains(70));
+        Assert.True(good.Contains(79));
+        Assert.False(good.Contains(69));
+        Assert.False(good.Contains(80));
+    }
+
+    [Fact]
+    public void ThrowATemplateExceptionThatIsNotAnAppException()
+    {
+        // The distinction matters: the grading service catches TemplateException
+        // and re-throws it wrapped, so the CLI shows one consistent message.
+        Assert.IsAssignableFrom<TemplateException>(
+            Assert.Throws<TooFewBandsException>(() => Grades.Build([], 50)));
+        Assert.False(typeof(AppException).IsAssignableFrom(typeof(TemplateException)));
+    }
 }
