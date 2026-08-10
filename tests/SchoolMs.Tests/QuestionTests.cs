@@ -62,4 +62,44 @@ public sealed class QuestionTests
     [InlineData("", "")]
     public void NormaliseExactlyAsPromised(string raw, string expected) =>
         Assert.Equal(expected, Questions.Normalise(raw));
+
+    [Fact]
+    public void RenderTheExpectedAnswerPerKind()
+    {
+        Assert.Equal("mut", Mcq().ExpectedAnswer());
+        Assert.Equal("false", Tf(false).ExpectedAnswer());
+        Assert.Equal("contract", Gap("contract").ExpectedAnswer());
+    }
+
+    [Fact]
+    public void SurviveAMalformedQuestion()
+    {
+        Assert.Equal("(none)", Questions.MultipleChoice("?", ["a"], 9).ExpectedAnswer());
+        Assert.Equal("(none)", Questions.FillInGap("?").ExpectedAnswer());
+        Assert.False(Questions.FillInGap("?").IsCorrect(new Answer.Text("anything")));
+    }
+
+    [Fact]
+    public void LabelEachKindStably()
+    {
+        Assert.Equal("multiple choice", Mcq().Kind.Label);
+        Assert.Equal("true / false", Tf(true).Kind.Label);
+        Assert.Equal("fill in the gap", Gap("x").Kind.Label);
+    }
+
+    [Fact]
+    public void TheKindHierarchyIsClosed()
+    {
+        // Nothing outside Question.cs can add a fourth variant: the base
+        // record's only constructor is private, so the switch expressions
+        // that mark answers cannot be quietly bypassed.
+        var derived = typeof(QuestionKind).Assembly.GetTypes()
+            .Where(t => t.IsSubclassOf(typeof(QuestionKind)))
+            .Select(t => t.Name)
+            .OrderBy(name => name, StringComparer.Ordinal);
+
+        Assert.Equal(["FillInGap", "MultipleChoice", "TrueFalse"], derived);
+        Assert.Empty(typeof(QuestionKind).GetConstructors());
+        Assert.Empty(typeof(Answer).GetConstructors());
+    }
 }
