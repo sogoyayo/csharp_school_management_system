@@ -59,4 +59,53 @@ public sealed class IdentifierTests
         Assert.Equal(new StudentId(42), StudentId.Parse("STU-042"));
         Assert.Throws<IdParseException>(() => ManagerId.Parse("TCH-003"));
     }
+
+    [Fact]
+    public void CompareByValueSoDictionaryKeysWork()
+    {
+        var seen = new Dictionary<TeacherId, int> { [new TeacherId(1)] = 1 };
+
+        Assert.Equal(1, seen[new TeacherId(1)]);
+        Assert.False(seen.ContainsKey(new TeacherId(2)));
+    }
+
+    [Fact]
+    public void PadInsideATemplateKeepingTableColumnsAligned()
+    {
+        Assert.Equal("[TCH-001   ]", $"[{new TeacherId(1),-10}]");
+        Assert.Equal("[RUST     ]", $"[{Fixtures.Code("RUST"),-9}]");
+        Assert.Equal("[SOLIDITY ]", $"[{Fixtures.Code("SOLIDITY"),-9}]");
+    }
+
+    [Fact]
+    public void OrderByNumberRatherThanText()
+    {
+        var ordered = new[] { new TeacherId(12), new TeacherId(2), new TeacherId(1) }
+            .OrderBy(id => id)
+            .Select(id => id.ToString());
+
+        Assert.Equal(["TCH-001", "TCH-002", "TCH-012"], ordered);
+    }
+
+    [Theory]
+    [InlineData(" rust ", "RUST")]
+    [InlineData("solidity", "SOLIDITY")]
+    [InlineData("RU", "RU")]
+    [InlineData("TWELVECHARSX", "TWELVECHARSX")]
+    [InlineData("WEB2", "WEB2")]
+    public void NormaliseCourseCodesToUppercase(string raw, string expected) =>
+        Assert.Equal(expected, CourseCode.Parse(raw).ToString());
+
+    [Theory]
+    [InlineData("R")]
+    [InlineData("")]
+    [InlineData("THIRTEENCHARS")]
+    [InlineData("WEB 3")]
+    [InlineData("RUST-101")]
+    public void RejectMalformedCourseCodes(string raw) =>
+        Assert.Throws<IdParseException>(() => CourseCode.Parse(raw));
+
+    [Fact]
+    public void ADefaultCourseCodeIsEmptyRatherThanNull() =>
+        Assert.Equal(string.Empty, default(CourseCode).ToString());
 }
