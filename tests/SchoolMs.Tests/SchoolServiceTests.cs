@@ -97,4 +97,45 @@ public sealed class SchoolServiceTests
         Assert.Equal(new TeacherId(1), svc.Store.GetSchool(a).GetCourse(Fixtures.Code("RUST")).Teacher);
         Assert.Null(svc.Store.GetSchool(b).GetCourse(Fixtures.Code("RUST")).Teacher);
     }
+
+    [Fact]
+    public void LandAnAuthoredCourseAsADraftUntilItHasAFullQuestionSet()
+    {
+        var svc = Fixtures.NewServices();
+        var school = Fixtures.NewSchool(svc);
+
+        Assert.Equal(
+            CourseState.Draft,
+            svc.School.CreateCourse(school, Fixtures.Code("COBOL"), "COBOL Basics", Paper(3)));
+        Assert.Equal(
+            CourseState.Open,
+            svc.School.CreateCourse(school, Fixtures.Code("GO"), "Go Basics", Paper()));
+        Assert.Equal(7, svc.Store.GetSchool(school).CourseCount);
+    }
+
+    [Fact]
+    public void RefuseACodeTheSchoolAlreadyUses()
+    {
+        var svc = Fixtures.NewServices();
+        var school = Fixtures.NewSchool(svc);
+
+        Assert.Throws<DuplicateCourseException>(
+            () => svc.School.CreateCourse(school, Fixtures.Code("RUST"), "Rust Again", Paper()));
+    }
+
+    [Fact]
+    public void RefuseATitleTooShortToMeanAnything()
+    {
+        var svc = Fixtures.NewServices();
+        var school = Fixtures.NewSchool(svc);
+
+        Assert.Throws<ValidationException>(
+            () => svc.School.CreateCourse(school, Fixtures.Code("COBOL"), "Co", Paper()));
+        Assert.False(svc.Store.GetSchool(school).HasCourse(Fixtures.Code("COBOL")));
+    }
+
+    [Fact]
+    public void RefuseToAuthorIntoASchoolThatDoesNotExist() => Assert.Throws<SchoolNotFoundException>(
+        () => Fixtures.NewServices().School.CreateCourse(
+            new SchoolCode(1), Fixtures.Code("COBOL"), "COBOL Basics", Paper()));
 }
