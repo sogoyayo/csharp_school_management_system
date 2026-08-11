@@ -120,4 +120,137 @@ public sealed class StoreTests
         Assert.Null(school.UnlinkTeacher(Fixtures.Code("RUST")));
         Assert.Null(school.UnlinkTeacher(Fixtures.Code("COBOL")));
     }
+
+    [Fact]
+    public void IgnoreALinkToACourseThisSchoolDoesNotHave()
+    {
+        var school = NewSchool();
+        school.LinkTeacher(new TeacherId(1), Fixtures.Code("COBOL"));
+        Assert.False(school.Teaches(new TeacherId(1), Fixtures.Code("COBOL")));
+    }
+
+    [Fact]
+    public void BuildARosterFromEnrolmentsInIdOrder()
+    {
+        var school = NewSchool();
+        var (one, two, three) = (Learner(2, "Bisi"), Learner(1, "Ada"), Learner(3, "Chidi"));
+        foreach (var who in new[] { one, two, three })
+        {
+            school.AddStudent(who);
+        }
+
+        one.AddEnrolment(Fixtures.Code("RUST"));
+        two.AddEnrolment(Fixtures.Code("RUST"));
+        three.AddEnrolment(Fixtures.Code("WEB3"));
+
+        Assert.Equal(
+            ["STU-001", "STU-002"],
+            school.Roster(Fixtures.Code("RUST")).Select(s => s.Id.ToString()));
+        Assert.Empty(school.Roster(Fixtures.Code("PROMPT")));
+    }
+
+    [Fact]
+    public void ReportNothingBeforeTheFirstSitting()
+    {
+        var school = NewSchool();
+        Assert.Null(school.Attempts(new StudentId(1), Fixtures.Code("RUST")));
+        Assert.Null(school.LiveScore(new StudentId(1), Fixtures.Code("RUST")));
+    }
+
+    [Fact]
+    public void CreateAnAttemptLogOnDemandAndReturnTheSameOneThereafter()
+    {
+        var school = NewSchool();
+        var log = school.AttemptsMut(new StudentId(1), Fixtures.Code("RUST"));
+        log.Push([], 70);
+
+        Assert.Same(log, school.AttemptsMut(new StudentId(1), Fixtures.Code("RUST")));
+        Assert.Equal(1, school.Attempts(new StudentId(1), Fixtures.Code("RUST"))?.Count);
+        Assert.Equal(70, school.LiveScore(new StudentId(1), Fixtures.Code("RUST")));
+    }
+
+    [Fact]
+    public void KeepEachStudentCoursePairSeparate()
+    {
+        var school = NewSchool();
+        school.AttemptsMut(new StudentId(1), Fixtures.Code("RUST")).Push([], 70);
+        school.AttemptsMut(new StudentId(1), Fixtures.Code("WEB3")).Push([], 30);
+        school.AttemptsMut(new StudentId(2), Fixtures.Code("RUST")).Push([], 90);
+
+        Assert.Equal(70, school.LiveScore(new StudentId(1), Fixtures.Code("RUST")));
+        Assert.Equal(30, school.LiveScore(new StudentId(1), Fixtures.Code("WEB3")));
+        Assert.Equal(90, school.LiveScore(new StudentId(2), Fixtures.Code("RUST")));
+        Assert.Null(school.LiveScore(new StudentId(2), Fixtures.Code("WEB3")));
+    }
+
+    [Fact]
+    public void RecordAndClearAGraduationMark()
+    {
+        var school = NewSchool();
+        Assert.False(school.IsGraduated(new StudentId(1), Fixtures.Code("RUST")));
+        school.SetGraduated(new StudentId(1), Fixtures.Code("RUST"));
+        Assert.True(school.IsGraduated(new StudentId(1), Fixtures.Code("RUST")));
+        Assert.True(school.ClearGraduated(new StudentId(1), Fixtures.Code("RUST")));
+        Assert.False(school.IsGraduated(new StudentId(1), Fixtures.Code("RUST")));
+    }
+
+    [Fact]
+    public void ReportNoChangeWhenClearingAMarkNobodyHolds()
+    {
+        var school = NewSchool();
+        Assert.False(school.ClearGraduated(new StudentId(1), Fixtures.Code("RUST")));
+        school.SetGraduated(new StudentId(1), Fixtures.Code("RUST"));
+        Assert.False(school.ClearGraduated(new StudentId(1), Fixtures.Code("WEB3")));
+    }
+
+    [Fact]
+    public void MarkGraduationIdempotently()
+    {
+        var school = NewSchool();
+        school.SetGraduated(new StudentId(1), Fixtures.Code("RUST"));
+        school.SetGraduated(new StudentId(1), Fixtures.Code("RUST"));
+        Assert.Equal([new StudentId(1)], school.GraduatesOf(Fixtures.Code("RUST")));
+    }
+
+    [Fact]
+    public void ListACoursesGraduatesInIdOrder()
+    {
+        var school = NewSchool();
+        foreach (var n in new[] { 3, 1, 2 })
+        {
+            school.SetGraduated(new StudentId(n), Fixtures.Code("RUST"));
+        }
+
+        school.SetGraduated(new StudentId(4), Fixtures.Code("WEB3"));
+
+        Assert.Equal(
+            [new StudentId(1), new StudentId(2), new StudentId(3)],
+            school.GraduatesOf(Fixtures.Code("RUST")));
+        Assert.Empty(school.GraduatesOf(Fixtures.Code("PROMPT")));
+    }
+
+    [Fact]
+    public void EraseScoreAndGraduationTogetherWhenACourseIsDropped()
+    {
+        var school = NewSchool();
+        school.AttemptsMut(new StudentId(1), Fixtures.Code("RUST")).Push([], 90);
+        school.AttemptsMut(new StudentId(1), Fixtures.Code("WEB3")).Push([], 80);
+        school.SetGraduated(new StudentId(1), Fixtures.Code("RUST"));
+        school.SetGraduated(new StudentId(1), Fixtures.Code("WEB3"));
+
+        school.ForgetRecord(new StudentId(1), Fixtures.Code("RUST"));
+
+        Assert.Null(school.Attempts(new StudentId(1), Fixtures.Code("RUST")));
+        Assert.False(school.IsGraduated(new StudentId(1), Fixtures.Code("RUST")));
+        Assert.Equal(80, school.LiveScore(new StudentId(1), Fixtures.Code("WEB3")));
+        Assert.True(school.IsGraduated(new StudentId(1), Fixtures.Code("WEB3")));
+    }
+
+    [Fact]
+    public void ForgetARecordThatWasNeverThereWithoutComplaint()
+    {
+        var school = NewSchool();
+        school.ForgetRecord(new StudentId(1), Fixtures.Code("RUST"));
+        Assert.Null(school.Attempts(new StudentId(1), Fixtures.Code("RUST")));
+    }
 }
