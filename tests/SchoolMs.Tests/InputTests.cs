@@ -105,4 +105,118 @@ public sealed class InputTests
             () => Input.PromptText(new FailingLines(), new StringOutput(), "Full name"));
         Assert.Throws<InputClosedException>(() => Input.ReadLine(new FailingLines()));
     }
+
+    [Fact]
+    public void ThrowInputClosedWhenTheOutputHasGone()
+    {
+        Assert.Throws<InputClosedException>(
+            () => Input.PromptText(new StringLines("Ada Obi\n"), new FailingOutput(), "Full name"));
+        Assert.Throws<InputClosedException>(() => Input.Emit(new FailingOutput(), "x"));
+    }
+
+    [Fact]
+    public void GiveUpRatherThanHangingWhenNothingCanSatisfyTheValidator()
+    {
+        StringLines Endless() => new(string.Concat(Enumerable.Repeat("x\n", Input.MaxAttempts + 5)));
+        void Impossible() =>
+            Input.PromptText(Endless(), new StringOutput(), "Field", _ => "never good");
+
+        var problem = Assert.Throws<TooManyRetriesException>(Impossible);
+        Assert.Equal(Input.MaxAttempts, problem.Limit);
+        Assert.Equal("Field", problem.Label);
+    }
+
+    [Fact]
+    public void BoundTheRetryLoopSoABrokenValidatorFailsLoudly() =>
+        Assert.Equal(100, Input.MaxAttempts);
+
+    [Fact]
+    public void ReturnNullForABlankOptionalAnswer()
+    {
+        var (lines, output) = Console("\n");
+        Assert.Null(Input.PromptOptional(lines, output, "Nickname"));
+    }
+
+    [Fact]
+    public void ReturnTheTrimmedOptionalAnswerOtherwise()
+    {
+        var (lines, output) = Console("  Ada  \n");
+        Assert.Equal("Ada", Input.PromptOptional(lines, output, "Nickname"));
+    }
+
+    [Fact]
+    public void EndAnOptionalPromptCleanlyAtEndOfInput()
+    {
+        var (lines, output) = Console("");
+        Assert.Throws<InputClosedException>(() => Input.PromptOptional(lines, output, "Nickname"));
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("1.5")]
+    [InlineData("1e3")]
+    [InlineData("--1")]
+    [InlineData(" ")]
+    public void RePromptOnSomethingThatIsNotAWholeNumber(string raw)
+    {
+        var (lines, output) = Console($"{raw}\n3\n");
+        Assert.Equal(3, Input.PromptInt(lines, output, "Pick", 1, 5));
+    }
+
+    [Theory]
+    [InlineData("1\n", 1)]
+    [InlineData("5\n", 5)]
+    [InlineData("0\n5\n", 5)]
+    [InlineData("6\n5\n", 5)]
+    [InlineData("-1\n5\n", 5)]
+    public void AcceptBothBoundsAndRefuseJustOutsideThem(string typed, int expected)
+    {
+        var (lines, output) = Console(typed);
+        Assert.Equal(expected, Input.PromptInt(lines, output, "Pick", 1, 5));
+    }
+
+    [Fact]
+    public void NameTheRangeItWants()
+    {
+        var (lines, output) = Console("9\n3\n");
+        Input.PromptInt(lines, output, "Pick", 1, 5);
+        Assert.Contains("choose a number between 1 and 5", output.Shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LetAMenuChoiceBeZeroForBack()
+    {
+        var (lines, output) = Console("0\n");
+        Assert.Equal(0, Input.PromptChoice(lines, output, "select", 4));
+    }
+
+    [Fact]
+    public void RefuseAMenuChoicePastTheLastItem()
+    {
+        var (lines, output) = Console("5\n4\n");
+        Assert.Equal(4, Input.PromptChoice(lines, output, "select", 4));
+    }
+
+    [Theory]
+    [InlineData("y", true)]
+    [InlineData("Y", true)]
+    [InlineData("yes", true)]
+    [InlineData("YES", true)]
+    [InlineData("n", false)]
+    [InlineData("N", false)]
+    [InlineData("no", false)]
+    [InlineData("No", false)]
+    public void ReadYesAndNoInAnyCase(string typed, bool expected)
+    {
+        var (lines, output) = Console($"{typed}\n");
+        Assert.Equal(expected, Input.Confirm(lines, output, "Sure?"));
+    }
+
+    [Fact]
+    public void RePromptOnAnythingThatIsNotYesOrNo()
+    {
+        var (lines, output) = Console("maybe\ny\n");
+        Assert.True(Input.Confirm(lines, output, "Sure?"));
+        Assert.Contains("please answer y or n", output.Shown, StringComparison.Ordinal);
+    }
 }
