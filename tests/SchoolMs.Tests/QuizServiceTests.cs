@@ -94,4 +94,77 @@ public sealed class QuizServiceTests
         Assert.Equal(5, log?.Count);
         Assert.Equal([10, 20, 30, 40, 50], log!.All.Select(a => a.Score));
     }
+
+    [Fact]
+    public void RevokeAGraduationWhenARetakeDropsBelowTheBar()
+    {
+        var (svc, school, teacher, student) = Enrolled();
+        Fixtures.Sit(svc, school, student, "RUST", 8);
+        svc.Marking.MarkGraduated(school, teacher, student, Fixtures.Code("RUST"));
+
+        var retake = Fixtures.Sit(svc, school, student, "RUST", 2);
+
+        Assert.True(retake.GraduationRevoked);
+        Assert.False(svc.Store.GetSchool(school).IsGraduated(student, Fixtures.Code("RUST")));
+    }
+
+    [Fact]
+    public void LeaveAGraduationAloneWhenTheRetakeStillPasses()
+    {
+        var (svc, school, teacher, student) = Enrolled();
+        Fixtures.Sit(svc, school, student, "RUST", 9);
+        svc.Marking.MarkGraduated(school, teacher, student, Fixtures.Code("RUST"));
+
+        var retake = Fixtures.Sit(svc, school, student, "RUST", 6);
+
+        Assert.False(retake.GraduationRevoked);
+        Assert.True(svc.Store.GetSchool(school).IsGraduated(student, Fixtures.Code("RUST")));
+    }
+
+    [Fact]
+    public void RefuseACourseTheStudentIsNotEnrolledIn()
+    {
+        var (svc, school, _, student) = Enrolled();
+
+        Assert.Throws<NotEnrolledException>(
+            () => svc.Quiz.Eligibility(school, student, Fixtures.Code("WEB3")));
+        Assert.Throws<NotEnrolledException>(
+            () => svc.Quiz.Paper(school, student, Fixtures.Code("WEB3")));
+        Assert.Throws<NotEnrolledException>(
+            () => Fixtures.Sit(svc, school, student, "WEB3", 5));
+    }
+
+    [Fact]
+    public void RefuseADraftCourse()
+    {
+        var (svc, school, _, student) = Enrolled();
+        svc.School.CreateCourse(
+            school,
+            Fixtures.Code("COBOL"),
+            "COBOL Basics",
+            [Questions.TrueFalse("statement", true), Questions.TrueFalse("another", false)]);
+
+        Assert.Throws<CourseNotOpenException>(
+            () => svc.Quiz.Paper(school, student, Fixtures.Code("COBOL")));
+    }
+
+    [Fact]
+    public void RefuseAStudentFromAnotherSchool()
+    {
+        var (svc, _, _, student) = Enrolled();
+        var other = Fixtures.NewSchool(svc, "Lagos Tech");
+
+        Assert.Throws<WrongSchoolException>(
+            () => svc.Quiz.Eligibility(other, student, Fixtures.Code("RUST")));
+    }
+
+    [Fact]
+    public void ScoreAnUnansweredPaperAsZeroRatherThanFailing()
+    {
+        var (svc, school, _, student) = Enrolled();
+        var outcome = svc.Quiz.Submit(school, student, Fixtures.Code("RUST"), []);
+
+        Assert.Equal(0, outcome.Score);
+        Assert.False(outcome.Passed);
+    }
 }
