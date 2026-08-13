@@ -153,4 +153,152 @@ public sealed class RenderTests
         Assert.Contains(
             "retake this quiz as many times as you need", shown, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void TellAPassingStudentTheyMayStillImprove()
+    {
+        var shown = Render.RetakeAdvice(Outcome(), 'A');
+
+        Assert.Contains("passed with 70 (C, Good)", shown, StringComparison.Ordinal);
+        Assert.Contains("Think you can do better", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TellATopScorerThereIsNothingLeftToGain()
+    {
+        var shown = Render.RetakeAdvice(Outcome(100, 'A', "Distinction"), 'A');
+
+        Assert.Contains("Outstanding", shown, StringComparison.Ordinal);
+        Assert.Contains("nothing left to gain", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TreatAnUnknownTopLetterAsAnOrdinaryPass() => Assert.Contains(
+        "Think you can do better", Render.RetakeAdvice(Outcome(), null), StringComparison.Ordinal);
+
+    [Fact]
+    public void KeyTheTiersOffTheCoursesOwnScale()
+    {
+        var strict = Grades.Build(
+            [Grades.Of('P', "Pass", 80, 100), Grades.Of('F', "Fail", 0, 79)], 80);
+
+        var shown = Render.RetakeAdvice(
+            Outcome(70, 'F', "Fail", 80, passed: false), Grades.TopLetter(strict));
+
+        Assert.Contains("below the pass mark of 80", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WarnEveryRetakeTierThatAWorseAttemptStillCounts()
+    {
+        string[] advice =
+        [
+            Render.RetakeAdvice(Outcome(30, passed: false), 'A'),
+            Render.RetakeAdvice(Outcome(), 'A'),
+            Render.RetakeAdvice(Outcome(letter: 'A'), 'A'),
+        ];
+
+        foreach (var line in advice)
+        {
+            Assert.Contains("replaces", line, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void ShowASchoolProfileWithItsCounts()
+    {
+        var svc = Fixtures.NewServices();
+        var at = Fixtures.NewSchool(svc);
+        Fixtures.TeacherFor(svc, at, "RUST", "Bola Ade");
+        Fixtures.StudentIn(svc, at, "Dami Ola", "RUST");
+
+        var shown = Render.SchoolProfile(svc.Store.GetSchool(at));
+
+        Assert.Contains("Web3 Academy", shown, StringComparison.Ordinal);
+        Assert.Contains("Ada Obi (MGR-001)", shown, StringComparison.Ordinal);
+        Assert.Contains("courses   5   teachers 1   students 1", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ShowAGradingScaleHighestBandFirstWithThePassMark()
+    {
+        var lines = Render.GradingTable(Grades.DefaultScale()).TrimEnd('\n').Split('\n');
+
+        Assert.Equal(7, lines.Length);
+        Assert.Equal("  A   90-100  Distinction", lines[0]);
+        Assert.Equal("  pass mark: 50", lines[^1]);
+    }
+
+    [Fact]
+    public void ShowADashWhereThereIsNoScore()
+    {
+        var shown = Render.ResultLine(Result(null, null, attempts: 0, passed: false));
+
+        Assert.Contains("- (-)", shown, StringComparison.Ordinal);
+        Assert.Contains("not sat", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NameEachStanding()
+    {
+        Assert.Contains(
+            "GRADUATED", Render.ResultLine(Result(graduated: true)), StringComparison.Ordinal);
+        Assert.Contains(
+            "passed, awaiting clearance", Render.ResultLine(Result()), StringComparison.Ordinal);
+        Assert.Contains(
+            "failed", Render.ResultLine(Result(30, 'F', passed: false)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LineUpColumnsAcrossDifferentCodesAndScores()
+    {
+        var a = Render.ResultLine(Result(5));
+        var b = Render.ResultLine(Result(100, code: "SOLIDITY"));
+
+        Assert.Equal(
+            a.IndexOf("attempts", StringComparison.Ordinal),
+            b.IndexOf("attempts", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AnnounceAGraduate()
+    {
+        var shown = Render.StudentReport(
+            new StudentReport(new StudentId(1), "Dami Ola", [], true, []));
+
+        Assert.Contains("Dami Ola (STU-001)", shown, StringComparison.Ordinal);
+        Assert.Contains("** GRADUATED from this school **", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ListEveryReasonAStudentHasNotGraduated()
+    {
+        var shown = Render.StudentReport(new StudentReport(
+            new StudentId(1),
+            "Dami Ola",
+            [],
+            false,
+            ["RUST — quiz not sat yet", "WEB3 — scored 20"]));
+
+        Assert.Contains("Not yet graduated", shown, StringComparison.Ordinal);
+        Assert.Contains("    - RUST — quiz not sat yet", shown, StringComparison.Ordinal);
+        Assert.Contains("    - WEB3 — scored 20", shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RenderARealReportEndToEnd()
+    {
+        var svc = Fixtures.NewServices();
+        var at = Fixtures.NewSchool(svc);
+        var teacher = Fixtures.TeacherFor(svc, at, "RUST", "Bola Ade");
+        var student = Fixtures.StudentIn(svc, at, "Dami Ola", "RUST");
+        Fixtures.Sit(svc, at, student, "RUST", 8);
+        svc.Marking.MarkGraduated(at, teacher, student, Fixtures.Code("RUST"));
+
+        var shown = Render.StudentReport(svc.Reporting.StudentReport(at, student));
+
+        Assert.Contains("RUST", shown, StringComparison.Ordinal);
+        Assert.Contains(" 80 (B)", shown, StringComparison.Ordinal);
+        Assert.Contains("GRADUATED", shown, StringComparison.Ordinal);
+    }
 }
